@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Table Bill</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; background-color: #f4f4f4; }
+        .bill-container { background: white; padding: 25px; max-width: 400px; margin: auto; border: 1px solid #ccc; border-radius: 12px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        h1 { text-align: center; color: #333; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 1px; }
+        ul { list-style: none; padding: 0; margin: 20px 0; }
+        li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed #eee; font-size: 0.95em; }
+        .total { text-align: right; font-size: 1.4em; margin-top: 15px; color: #28a745; font-weight: bold; }
+        .btn { width: 100%; padding: 12px; cursor: pointer; border: none; border-radius: 6px; font-size: 1em; font-weight: bold; margin-top: 12px; transition: 0.3s; }
+        .btn-print { background: #555; color: white; }
+        .btn-pay { background: #28a745; color: white; }
+        .btn-pay:hover { background: #218838; }
+        .btn-pay:disabled { background: #ccc; cursor: not-allowed; }
+        #paymentStatus { text-align: center; font-weight: bold; margin-top: 15px; color: #28a745; font-size: 1.1em; }
+        .footer-note { text-align: center; font-style: italic; margin-top: 25px; color: #888; font-size: 0.85em; }
+    </style>
+</head>
+<body>
+
+<div class="bill-container">
+    <h1>Yasin Restaurant 🧾</h1>
+    <h3 id="tableDisplay" style="text-align: center; color: #666; font-weight: normal;">Table: --</h3>
+    <hr>
+    <ul id="itemsList"></ul>
+    <hr>
+    <div id="totalDisplay" class="total">Total: 0 ETB</div>
+    
+    <p id="paymentStatus"></p>
+
+    <button id="payBtn" class="btn btn-pay" onclick="payNow()">Pay with Santim Pay 💳</button>
+    <button class="btn btn-print" onclick="window.print()">Print Receipt 🖨️</button>
+
+    <p class="footer-note">Thank you for dining with us! 🙏</p>
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    const tableNum = params.get("table");
+
+    if (tableNum) {
+        document.getElementById("tableDisplay").innerText = "Table Number: " + tableNum;
+        loadFinalBill(tableNum); 
+    } else {
+        document.getElementById("tableDisplay").innerText = "Table: Not Selected";
+    }
+
+    async function loadFinalBill(table) {
+        try {
+            const res = await fetch(`/table-bill/${table}`);
+            const data = await res.json();
+
+            const list = document.getElementById("itemsList");
+            list.innerHTML = ""; 
+
+            data.items.forEach(item => {
+                const li = document.createElement("li");
+                li.innerHTML = `<span>${item.name}</span> <span>${item.price} ETB</span>`;
+                list.appendChild(li);
+            });
+
+            document.getElementById("totalDisplay").innerText = "Grand Total: " + data.total + " ETB";
+            
+        } catch (error) {
+            console.error("Error:", error);
+            alert("Could not load bill. Please check server connection.");
+        }
+    }
+
+    async function payNow() {
+        if (!tableNum) return alert("Table number missing!");
+
+        const payBtn = document.getElementById("payBtn");
+        const statusText = document.getElementById("paymentStatus");
+
+        payBtn.innerText = "Processing... ⏳";
+        payBtn.disabled = true;
+
+        try {
+            const res = await fetch("/pay", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ table: tableNum })
+            });
+
+            const data = await res.json();
+            
+            if (res.ok) {
+                statusText.innerText = data.message; // Will show "Payment Successful ✅"
+                payBtn.style.display = "none"; 
+            } else {
+                throw new Error("Payment failed");
+            }
+            
+        } catch (error) {
+            console.error("Payment Error:", error);
+            alert("Payment failed. Please try again.");
+            payBtn.innerText = "Pay with Santim Pay 💳";
+            payBtn.disabled = false;
+        }
+    }
+</script>
+</body>
+</html>

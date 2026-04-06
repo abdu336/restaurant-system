@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Kitchen Orders - Admin</title>
+  <style>
+    body { font-family: sans-serif; padding: 20px; line-height: 1.6; }
+    .order-card { border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 8px; background: #fdfdfd; }
+    .total-price { color: #d9534f; font-weight: bold; font-size: 1.1em; }
+    hr { border: 0; border-top: 1px solid #eee; }
+  </style>
+</head>
+<body>
+
+  <h1>Kitchen Dashboard 👨‍🍳</h1>
+  <button onclick="loadOrders()" style="padding: 10px; cursor: pointer; margin-bottom: 20px;">
+    Refresh Orders 🔄
+  </button>
+
+  <div id="orders-container">
+    <p>ትዕዛዞች በመጫን ላይ ናቸው... (Loading orders...)</p>
+  </div>
+
+  <script>
+    // 1. ሁሉንም ትዕዛዞች ከሰርቨር ማምጣት
+    async function loadOrders() {
+      try {
+        const res = await fetch("/orders");
+        const orders = await res.json();
+
+        const container = document.getElementById("orders-container");
+        container.innerHTML = "";
+
+        if (!orders || orders.length === 0) {
+          container.innerHTML = "<p>አሁኑኑ ምንም ትዕዛዝ የለም! 😴</p>";
+          return;
+        }
+
+        orders.forEach(order => {
+          // የእቃዎቹን ዝርዝር በደህንነት ማዘጋጀት (items ባዶ ቢሆኑም ገጹ እንዳይቆም)
+          let itemsText = "ምንም እቃ የለም";
+          if (order.items && Array.isArray(order.items)) {
+            itemsText = order.items.map(i => i.name || "ያልታወቀ ምግብ").join(", ");
+          }
+
+          const div = document.createElement("div");
+          div.className = "order-card";
+
+          div.innerHTML = `
+            <strong>Order #${order.id}</strong><br>
+            Table: <strong>${order.table || "N/A"}</strong><br>
+            Items: ${itemsText}<br>
+            <span class="total-price">Total: ${order.total || 0} ETB</span><br> 
+            <strong>Status: ${order.status}</strong><br>
+
+            <select onchange="updateStatus(${order.id}, this.value)" style="margin-top: 10px; padding: 5px;">
+              <option value="Pending" ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
+              <option value="Preparing" ${order.status === 'Preparing' ? 'selected' : ''}>Preparing</option>
+              <option value="Ready" ${order.status === 'Ready' ? 'selected' : ''}>Ready</option>
+              <option value="Delivered" ${order.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+            </select>
+          `;
+          container.appendChild(div);
+        });
+      } catch (err) {
+        console.error("Fetch error:", err);
+        document.getElementById("orders-container").innerHTML = "<p style='color:red;'>ከሰርቨሩ ጋር መገናኘት አልተቻለም! እባክህ ሰርቨሩን አረጋግጥ።</p>";
+      }
+    }
+
+    // 2. የትዕዛዙን ሁኔታ (Status) መቀየር
+    async function updateStatus(id, status) {
+      try {
+        const res = await fetch("/update-status", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ id, status })
+        });
+
+        if (res.ok) {
+          console.log("Status updated successfully");
+          loadOrders(); // ገጹን በራሱ እንዲያድስ
+        }
+      } catch (err) {
+        alert("ሁኔታውን መቀየር አልተቻለም!");
+      }
+    }
+
+    // ገጹ ሲከፈት እንዲጀምር
+    loadOrders();
+    
+    // በየ 10 ሰከንዱ አዲስ ትዕዛዝ ካለ እንዲፈትሽ (Auto-refresh)
+    setInterval(loadOrders, 10000);
+  </script>
+
+</body>
+</html>

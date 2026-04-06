@@ -1,0 +1,17 @@
+{
+  "name": "restaurant-system",
+  "version": "1.0.0",
+  "description": "Yasin Restaurant Management System",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "dependencies": {
+    "body-parser": "^1.20.2",
+    "express": "^4.18.2",
+    "path": "^0.12.7",
+    "sqlite3": "^5.1.6"
+  }
+}
